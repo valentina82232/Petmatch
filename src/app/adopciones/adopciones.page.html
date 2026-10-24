@@ -1,0 +1,74 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar style="--background: var(--color-bg);">
+    <ion-title style="font-weight: 800; color: var(--color-text-main);">Reportes de Avistamientos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="nuevoReporte()">
+        <ion-icon name="add-circle-outline" style="font-size: 1.6rem; color: var(--color-primary);"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="reportes-content">
+  <div class="reportes-wrapper">
+
+    <div class="banner-box animate-scale-in">
+      <h2>Mascotas Extraviadas o Vistas</h2>
+      <p>Reporta animales en peligro o consulta las alertas generadas por la comunidad.</p>
+      <button class="pm-btn-primary mt-2" (click)="nuevoReporte()">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        Crear Nuevo Reporte
+      </button>
+    </div>
+
+    <div class="section-title">
+      <h3>Informes Recientes ({{ reportes.length }})</h3>
+      <button class="small-btn pm-btn-white" type="button" (click)="cargarReportes()">
+        <ion-icon name="refresh-outline"></ion-icon> Consultar
+      </button>
+    </div>
+
+    <div class="reportes-list">
+      <div *ngFor="let r of reportes; let i = index" 
+           class="reporte-card animate-slide-up stagger-{{(i % 5) + 1}}" 
+           (click)="verDetalleReporte(r)" 
+           style="cursor: pointer;">
+        <div class="card-header">
+          <div>
+            <span class="especie-badge">{{ r.especie || 'Mascota' }}</span>
+            <h4 class="animal-title" (click)="verDetalleReporte(r)">{{ r.nombre_animal }}</h4>
+          </div>
+          <span class="status-badge">{{ r.estado || 'Pendiente' }}</span>
+        </div>
+
+        <div *ngIf="r.imagen_evidencia || r.foto" style="margin-bottom: 10px; border-radius: 8px; overflow: hidden; max-height: 180px;">
+          <img [src]="r.imagen_evidencia || r.foto" style="width: 100%; height: 180px; object-fit: cover;" alt="Evidencia">
+        </div>
+
+        <div class="location-row">
+          <ion-icon name="location-outline"></ion-icon>
+          <span>{{ r.ubicacion }}</span>
+        </div>
+
+        <p class="description">{{ r.descripcion }}</p>
+
+        <div class="card-footer">
+          <span class="user-tag">Reportado por: {{ r.nombre_usuario || 'Comunidad PetMatch' }}</span>
+          
+          <!-- Admin Delete Button for Sightings -->
+          <button *ngIf="authService.esAdmin" class="delete-btn" (click)="$event.stopPropagation(); eliminarReporte(r.id)" title="Eliminar reporte">
+            <ion-icon name="trash-outline"></ion-icon> Eliminar (Admin)
+          </button>
+        </div>
+      </div>
+
+      <!-- Estado vacío cuando no hay reportes -->
+      <div *ngIf="reportes.length === 0" style="text-align: center; padding: 40px 20px; background: var(--color-surface); border-radius: var(--radius-lg); border: 1px dashed var(--color-border); margin-top: 20px;">
+        <ion-icon name="paw-outline" style="font-size: 3rem; color: var(--color-text-light); margin-bottom: 12px;"></ion-icon>
+        <h4 style="font-weight: 800; color: var(--color-text-main); margin-bottom: 6px;">No hay reportes de avistamientos</h4>
+        <p style="color: var(--color-text-muted); font-size: 0.9rem; margin: 0;">Actualmente no se han registrado avistamientos o alertas en la comunidad.</p>
+      </div>
+    </div>
+
+  </div>
+</ion-content>

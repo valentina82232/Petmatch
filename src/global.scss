@@ -1,0 +1,435 @@
+@import "leaflet/dist/leaflet.css";
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+/* Font Import */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* 1. TYPOGRAPHY */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  
+  /* 2. COLORS (Refined, no generic gradients) */
+  --color-primary: #0284c7; 
+  --color-primary-hover: #0369a1;
+  --color-primary-active: #075985;
+  --color-primary-subtle: #f0f9ff;
+  
+  --color-danger: #dc2626;
+  --color-danger-active: #b91c1c;
+  
+  --color-warning: #d97706;
+  --color-warning-active: #b45309;
+
+  --color-bg: #fcfcfd;
+  --color-surface: #ffffff;
+  
+  --color-text-main: #111827;
+  --color-text-muted: #4b5563;
+  --color-text-light: #9ca3af;
+  
+  --color-border: #e5e7eb;
+  --color-border-hover: #d1d5db;
+
+  /* 3. SPACING & SIZING */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 4. RADII */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* 5. SHADOWS (Subtle, multi-layered) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+
+  /* 6. TIMING & MOTION */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 400ms cubic-bezier(0.175, 0.885, 0.32, 1.2); 
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.2);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  
+  /* Ionic Overrides */
+  --ion-font-family: var(--font-sans);
+  --ion-color-primary: var(--color-primary);
+  --ion-background-color: var(--color-bg);
+  --ion-text-color: var(--color-text-main);
+  
+  /* Legacy PetMatch variables mapped to new system for backwards compatibility */
+  --pm-primary: var(--color-primary);
+  --pm-primary-gradient: var(--color-primary); /* Remove gradients */
+  --pm-primary-light: var(--color-primary-subtle);
+  --pm-accent-purple: #6b21a8;
+  --pm-accent-purple-light: #f3e8ff;
+  --pm-bg-light: var(--color-bg);
+  --pm-card-bg: var(--color-surface);
+  --pm-text-dark: var(--color-text-main);
+  --pm-text-muted: var(--color-text-muted);
+  --pm-shadow: var(--shadow-sm);
+  --pm-shadow-hover: var(--shadow-md);
+}
+
+/* -------------------------------------------------------------------------- */
+/* MOBILE NATIVE & BASE RESETS (Emil Kowalski)                                */
+/* -------------------------------------------------------------------------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  
+  /* Mobile interactions */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* Fix double-tap delay */
+}
+
+/* Custom Scrollbar - Refined */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-hover);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* -------------------------------------------------------------------------- */
+/* COMPONENT SYSTEM (Backwards Compatible Classes)                            */
+/* -------------------------------------------------------------------------- */
+
+/* BASE BUTTON STYLES */
+.pm-btn-primary, .pm-btn-danger, .pm-btn-warning {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+  user-select: none; /* Mobile text selection fix on buttons */
+  line-height: 1.4;
+  outline: none;
+  padding: 10px var(--space-4);
+  box-shadow: var(--shadow-sm);
+  color: white;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .pm-btn-primary, .pm-btn-danger, .pm-btn-warning, .pm-card {
+    transition: none !important;
+  }
+}
+
+.pm-btn-primary {
+  background-color: var(--color-primary);
+  padding: 12px var(--space-5);
+}
+
+.pm-btn-danger {
+  background-color: var(--color-danger);
+}
+
+.pm-btn-warning {
+  background-color: var(--color-warning);
+}
+
+.pm-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: 1.5px solid var(--color-border);
+  background-color: transparent;
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+  user-select: none;
+  line-height: 1.4;
+  outline: none;
+  padding: 10px var(--space-4);
+}
+
+.pm-btn-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  user-select: none;
+  line-height: 1.4;
+  outline: none;
+  padding: 10px var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+/* INTERACTIVE STATES (Hover/Active) */
+/* Only apply hover if device supports it (fixes sticky hover on mobile) */
+@media (hover: hover) {
+  .pm-btn-primary:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .pm-btn-danger:hover {
+    background-color: var(--color-danger-active);
+  }
+  .pm-btn-warning:hover {
+    background-color: var(--color-warning-active);
+  }
+  .pm-btn-outline:hover {
+    background-color: var(--color-bg);
+  }
+  .pm-btn-white:hover {
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Active states (Press) - Using scale instead of translateY */
+.pm-btn-primary:active,
+.pm-btn-danger:active,
+.pm-btn-warning:active,
+.pm-btn-outline:active,
+.pm-btn-white:active {
+  transform: scale(0.96);
+  box-shadow: none;
+}
+
+.pm-btn-primary:focus-visible,
+.pm-btn-danger:focus-visible,
+.pm-btn-warning:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
+}
+
+/* CARDS */
+.pm-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  overflow: hidden; /* Ensure content respects border-radius */
+}
+
+@media (hover: hover) {
+  .pm-card:hover {
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* BADGES */
+.pm-badge-admin, .pm-badge-user {
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pm-badge-admin {
+  background-color: var(--pm-accent-purple-light);
+  color: var(--pm-accent-purple);
+  border: 1px solid #e9d5ff;
+}
+
+.pm-badge-user {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary-active);
+  border: 1px solid #bae6fd;
+}
+
+/* ==========================================================================
+   ESTILOS GLOBALES PARA TODOS LOS MODALES DE PETMATCH
+   Centrados, tamaño limitado, fondo de página visible y scroll interno
+   ========================================================================== */
+ion-modal {
+  --width: 90%;
+  --max-width: 560px;
+  --height: 85vh;
+  --max-height: 86vh;
+  --border-radius: 24px;
+  --box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+
+  &::part(backdrop) {
+    background: rgba(16, 24, 40, 0.65);
+    backdrop-filter: blur(5px);
+    opacity: 1;
+  }
+
+  &::part(content) {
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+  }
+}
+
+/* Modales compactos: Inicio de Sesión / Registro / Autenticación */
+ion-modal.modal-auth,
+ion-modal.modal-login {
+  --width: 90%;
+  --max-width: 440px;
+  --height: 620px;
+  --max-height: 88vh;
+}
+
+/* Modales medianos: Publicar nuevo animal, editar mascota, reportes y dictamen */
+ion-modal.modal-registrar-mascota,
+ion-modal.modal-crud,
+ion-modal.pm-large-modal,
+ion-modal.modal-reporte,
+ion-modal.modal-solicitud,
+ion-modal.modal-seguimiento,
+ion-modal.modal-revision {
+  --width: 90%;
+  --max-width: 580px;
+  --height: 86vh;
+  --max-height: 88vh;
+}
+
+/* Modal de Administración: Panel de Usuarios e Informes */
+ion-modal.modal-admin-users {
+  --width: 92%;
+  --max-width: 760px;
+  --height: 88vh;
+  --max-height: 88vh;
+}
+
+/* Modal Detalle Mascota */
+ion-modal.modal-mascota {
+  --width: 90%;
+  --max-width: 520px;
+  --height: auto; 
+  --max-height: 85vh;
+  --border-radius: var(--radius-lg);
+  --box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 768px) {
+  .modal-registrar-mascota {
+    --width: 100%;
+    --height: 100%;
+    --max-height: 100%;
+    --border-radius: 0;
+    /* Respect safe area for modals taking full screen */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 480px) {
+  ion-modal {
+    --width: 95%;
+    --max-height: 92vh;
+    --border-radius: 20px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* ANIMATIONS & MICROINTERACTIONS (ETAPA 4)                                   */
+/* -------------------------------------------------------------------------- */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 250ms var(--ease-out) forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up-fade 400ms var(--ease-spring) forwards;
+  opacity: 0; /* starts hidden */
+}
+
+.animate-scale-in {
+  animation: scale-in 300ms var(--ease-spring) forwards;
+}
+
+/* Stagger utility for lists */
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+.stagger-5 { animation-delay: 250ms; }
+
+/* Interactive element base class (for non-buttons that need scale feedback) */
+.interactive-element {
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  cursor: pointer;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-element,
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-scale-in,
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
