@@ -100,9 +100,10 @@
   font-size: 1.2rem;
   color: var(--color-text-main);
   cursor: pointer;
+  position: relative;
   box-shadow: var(--shadow-sm);
   transition: transform 300ms var(--ease-spring), background-color var(--transition-fast);
-  
+
   @media (hover: hover) {
     &:hover {
       background-color: var(--color-bg);
@@ -111,6 +112,25 @@
 
   &:active {
     transform: scale(0.92);
+  }
+
+  .header-notif-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #EF4444;
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 800;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
   }
 }
 
@@ -802,6 +822,83 @@
       font-size: 0.8rem;
       color: var(--color-text-muted);
       margin: 0;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* DASHBOARD DE TOTALES DE LA BASE DE DATOS                                   */
+/* -------------------------------------------------------------------------- */
+.db-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  @media (max-width: 580px) {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+}
+
+.db-stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .stat-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+
+    &.cyan {
+      background: #e0f2fe;
+      color: #0284c7;
+    }
+    &.amber {
+      background: #fef3c7;
+      color: #d97706;
+    }
+    &.green {
+      background: #ecfdf5;
+      color: #059669;
+    }
+  }
+
+  .stat-info {
+    display: flex;
+    flex-direction: column;
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--color-text-main);
+      line-height: 1.1;
+      margin-top: 2px;
     }
   }
 }

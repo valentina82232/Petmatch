@@ -48,10 +48,17 @@ import { AuthService } from '../../services/auth.service';
             </div>
           </div>
 
+          <div class="form-group">
+            <label>Documento de Identidad *</label>
+            <input type="text" [(ngModel)]="documento" (ngModelChange)="actualizarDocumento($event)" placeholder="8 o 10 dígitos" class="pm-input" [class.input-error]="documento && !documentoValido" inputmode="numeric" pattern="[0-9]*" />
+            <small *ngIf="documento && !documentoValido" class="field-error">{{ mensajeErrorDocumento }}</small>
+          </div>
+
           <div class="form-row">
             <div class="form-group">
               <label>Teléfono / WhatsApp *</label>
-              <input type="tel" [(ngModel)]="telefono" placeholder="+57 300..." class="pm-input" />
+              <input type="tel" [(ngModel)]="telefono" (ngModelChange)="limpiarError()" placeholder="+57 3001234567" class="pm-input" [class.input-error]="telefono && !telefonoValido" autocomplete="tel" />
+              <small *ngIf="telefono && !telefonoValido" class="field-error">Ingresa un celular colombiano de 10 dígitos, opcionalmente con +57.</small>
             </div>
             <div class="form-group">
               <label>Ciudad / Municipio *</label>
@@ -288,6 +295,7 @@ export class AuthModalComponent {
 
   nombre = '';
   apellido = '';
+  documento = '';
   correo = '';
   telefono = '';
   ciudad = '';
@@ -328,8 +336,31 @@ export class AuthModalComponent {
     return this.requisitosFaltantes.length === 0;
   }
 
+  get documentoValido(): boolean {
+    return /^(\d{8}|\d{10})$/.test(this.documento);
+  }
+
+  get telefonoValido(): boolean {
+    const telefonoNormalizado = this.telefono.trim().replace(/[\s().-]/g, '');
+    return /^(?:\+?57)?3\d{9}$/.test(telefonoNormalizado);
+  }
+
+  actualizarDocumento(valor: string) {
+    this.documento = valor;
+    this.limpiarError();
+  }
+
+  get mensajeErrorDocumento(): string {
+    if (this.documento.length === 0) return 'El documento es obligatorio.';
+    if (/[^0-9]/.test(this.documento)) return 'El documento debe contener solo números, sin letras ni caracteres especiales.';
+    if (!this.documentoValido) return 'El documento debe tener exactamente 8 o 10 dígitos.';
+    return '';
+  }
+
   get formularioValido(): boolean {
-    return this.correoValido && this.contrasenaValida && (this.rolSeleccionado !== 'admin' || this.pinAdmin.trim() !== '');
+    const contrasenaAceptable = this.esLogin ? this.contrasena.length > 0 : this.contrasenaValida;
+    const registroCompleto = this.esLogin ? true : this.documentoValido && this.telefonoValido;
+    return this.correoValido && contrasenaAceptable && registroCompleto && (this.rolSeleccionado !== 'admin' || this.pinAdmin.trim() !== '');
   }
 
   limpiarError() {
@@ -341,8 +372,16 @@ export class AuthModalComponent {
   }
 
   submit() {
+    if (!this.esLogin && !this.documentoValido) {
+      this.errorMensaje = this.mensajeErrorDocumento || 'El documento de identidad debe tener 8 o 10 dígitos numéricos.';
+      return;
+    }
+    if (!this.esLogin && !this.telefonoValido) {
+      this.errorMensaje = 'Ingresa un celular colombiano válido de 10 dígitos, opcionalmente con +57.';
+      return;
+    }
     if (!this.formularioValido) {
-      this.errorMensaje = !this.correoValido ? 'El correo electrónico no tiene un formato válido.' : `La contraseña no cumple: ${this.requisitosFaltantes.join(', ')}.`;
+      this.errorMensaje = !this.correoValido ? 'El correo electrónico no tiene un formato válido.' : (this.esLogin ? 'Ingresa tu contraseña.' : `La contraseña no cumple: ${this.requisitosFaltantes.join(', ')}.`);
       return;
     }
 
@@ -369,6 +408,7 @@ export class AuthModalComponent {
       this.authService.register({
         nombre: this.nombre,
         apellido: this.apellido,
+        documento: this.documento,
         correo: this.correo,
         telefono: this.telefono,
         ciudad: this.ciudad,

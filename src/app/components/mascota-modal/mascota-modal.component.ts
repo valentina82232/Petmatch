@@ -11,6 +11,7 @@ import {
   heartOutline, 
   chatbubbleEllipsesOutline, 
   callOutline, 
+  logoWhatsapp,
   heartSharp, 
   timeOutline, 
   alertCircleOutline, 
@@ -172,8 +173,8 @@ import { RevisionCasoModalComponent } from '../revision-caso-modal/revision-caso
             <p *ngIf="!mascota.responsable_contacto">Usuario de la comunidad</p>
           </div>
           <div class="owner-actions" *ngIf="mascota.responsable_contacto">
-            <a class="action-btn call" [href]="'tel:' + mascota.responsable_contacto" title="Llamar al responsable">
-              <ion-icon name="call-outline"></ion-icon>
+            <a class="action-btn call" [href]="getWhatsAppUrl()" target="_blank" rel="noopener noreferrer" title="Contactar por WhatsApp">
+              <ion-icon name="logo-whatsapp"></ion-icon>
             </a>
           </div>
         </div>
@@ -186,7 +187,7 @@ import { RevisionCasoModalComponent } from '../revision-caso-modal/revision-caso
 
         <!-- HISTORIAL DEL CASO -->
         <div class="history-section" *ngIf="historial && historial.length > 0">
-          <h2>Historial del Caso</h2>
+          <h2>Historial de Estados del Caso</h2>
           <div class="timeline">
             <div class="timeline-row" *ngFor="let h of historial">
               <div class="timeline-pin"></div>
@@ -197,6 +198,25 @@ import { RevisionCasoModalComponent } from '../revision-caso-modal/revision-caso
                 </div>
                 <p class="history-obs" *ngIf="h.motivo_observacion">{{ h.motivo_observacion }}</p>
                 <small class="history-user" *ngIf="h.nombre_usuario">Registrado por: {{ h.nombre_usuario }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORIAL DE UBICACIONES Y MOVIMIENTOS -->
+        <div class="history-section" *ngIf="historialUbicaciones && historialUbicaciones.length > 0">
+          <h2>📍 Historial de Ubicaciones y Movimientos</h2>
+          <div class="timeline">
+            <div class="timeline-row" *ngFor="let u of historialUbicaciones">
+              <div class="timeline-pin location-pin"></div>
+              <div class="timeline-content">
+                <div class="timeline-top">
+                  <span class="history-state location-state">{{ u.ubicacion_nueva }}</span>
+                  <span class="history-date">{{ u.fecha_hora }}</span>
+                </div>
+                <p class="history-obs" *ngIf="u.ubicacion_anterior"><small style="color: #64748B;">Ubicación anterior: {{ u.ubicacion_anterior }}</small></p>
+                <p class="history-obs" *ngIf="u.observacion">{{ u.observacion }}</p>
+                <small class="history-user">Registrado por: {{ u.reportado_por || 'Miembro de la comunidad' }}</small>
               </div>
             </div>
           </div>
@@ -231,8 +251,18 @@ import { RevisionCasoModalComponent } from '../revision-caso-modal/revision-caso
     </ion-content>
   `,
   styles: [`
+    :host {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
     .pet-details-content {
       --background: var(--color-bg);
+      width: 100%;
+      height: 100%;
+      flex: 1;
       position: relative;
     }
     .loading-bar {
@@ -636,6 +666,7 @@ import { RevisionCasoModalComponent } from '../revision-caso-modal/revision-caso
 export class MascotaModalComponent implements OnInit {
   @Input() mascota!: Mascota;
   historial: any[] = [];
+  historialUbicaciones: any[] = [];
   esFav = false;
   cargando = false;
 
@@ -661,6 +692,7 @@ export class MascotaModalComponent implements OnInit {
       heartOutline, 
       chatbubbleEllipsesOutline, 
       callOutline, 
+      logoWhatsapp,
       heartSharp, 
       timeOutline, 
       alertCircleOutline, 
@@ -698,11 +730,12 @@ export class MascotaModalComponent implements OnInit {
     if (!this.mascota?.id) return;
     this.cargando = true;
     this.mascotasService.obtenerMascotaPorId(this.mascota.id).subscribe({
-      next: (data) => {
+      next: (data: any) => {
         this.cargando = false;
-        if (data) {
+        if (data && data.id) {
           this.mascota = { ...this.mascota, ...data };
           this.historial = data.historial || [];
+          this.historialUbicaciones = data.historial_ubicaciones || [];
         }
         this.cdr.detectChanges();
       },
@@ -769,6 +802,22 @@ export class MascotaModalComponent implements OnInit {
 
   cerrar() {
     this.modalCtrl.dismiss();
+  }
+
+  getWhatsAppUrl(): string {
+    let phone = (this.mascota.responsable_contacto || '').replace(/[\s\-\(\)\.]/g, '');
+    // Eliminar prefijo + si existe para normalizar
+    if (phone.startsWith('+')) {
+      phone = phone.substring(1);
+    }
+    // Si es número colombiano (10 dígitos empezando por 3), agregar prefijo 57
+    if (/^3\d{9}$/.test(phone)) {
+      phone = '57' + phone;
+    }
+    const nombre = this.mascota.nombre || 'la mascota';
+    const tipoCaso = this.formatTipoCaso(this.mascota.tipo_caso);
+    const mensaje = `Hola, estoy consultando el reporte de ${nombre}${tipoCaso ? ' (' + tipoCaso + ')' : ''} en PetMatch. Quisiera obtener más información. ¿Podrías ayudarme, por favor?`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(mensaje)}`;
   }
 
   toggleFav() {

@@ -18,6 +18,12 @@
           <ion-icon name="search-outline"></ion-icon>
         </button>
 
+        <!-- Botón de Notificaciones -->
+        <button *ngIf="authService.estaAutenticado" class="icon-circle notif-bell-btn" (click)="abrirNotificaciones()" title="Notificaciones de PetMatch" style="position: relative;">
+          <ion-icon name="notifications-outline"></ion-icon>
+          <span *ngIf="conteoNotificacionesNoLeidas > 0" class="header-notif-badge">{{ conteoNotificacionesNoLeidas }}</span>
+        </button>
+
         <!-- Botón de Iniciar Sesión o Avatar de Usuario Activo con opción de Cerrar Sesión -->
         <ng-container *ngIf="authService.estaAutenticado; else noAuth">
           <div class="user-header-group">
@@ -120,6 +126,39 @@
       </select>
     </div>
 
+    <!-- DASHBOARD DE TOTALES DE LA BASE DE DATOS -->
+    <div class="db-stats-bar animate-slide-up">
+      <div class="db-stat-card card-adopciones">
+        <div class="stat-icon-wrap cyan">
+          <ion-icon name="heart"></ion-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Total Adopciones</span>
+          <strong class="stat-value">{{ totalAdopcionesRegistradas }}</strong>
+        </div>
+      </div>
+
+      <div class="db-stat-card card-reportes">
+        <div class="stat-icon-wrap amber">
+          <ion-icon name="warning-outline"></ion-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Total Reportes</span>
+          <strong class="stat-value">{{ totalReportesRegistrados }}</strong>
+        </div>
+      </div>
+
+      <div class="db-stat-card card-disponibles">
+        <div class="stat-icon-wrap green">
+          <ion-icon name="paw"></ion-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Disponibles</span>
+          <strong class="stat-value">{{ totalMascotasDisponibles }}</strong>
+        </div>
+      </div>
+    </div>
+
     <!-- 3. PET CARDS GRID -->
     <div class="section-header-block">
       <div class="section-title-row">
@@ -142,38 +181,32 @@
       <div class="module-nav-row">
         <button class="pm-btn-white" [class.active-nav]="seccionPrincipal === 'adopciones'" type="button"
           (click)="setSeccionPrincipal('adopciones')">
-          🏠 Adopciones ({{ conteoAdopciones }})
+          🏠 Adopciones
         </button>
         <button class="pm-btn-white" [class.active-nav]="seccionPrincipal === 'reportes'" type="button"
           (click)="setSeccionPrincipal('reportes')">
-          🚨 Reportes ({{ totalReportesActivos }})
+          🚨 Reportes
         </button>
 
-        <span *ngIf="seccionPrincipal === 'reportes'" class="stats-badge warning">
-          <ion-icon name="warning-outline"></ion-icon> Total Reportes: {{ totalReportesActivos }}
-        </span>
-        <span *ngIf="seccionPrincipal === 'adopciones'" class="stats-badge success">
-          <ion-icon name="paw"></ion-icon> Disponibles: {{ totalMascotasDisponibles }}
-        </span>
       </div>
 
       <!-- Sub-navegación para Reportes (Un solo clic) -->
       <div *ngIf="seccionPrincipal === 'reportes'" class="sub-nav-row">
         <button class="pm-btn-outline" [class.active-sub]="subSeccionReportes === 'perdido'" type="button"
           (click)="setSubSeccionReportes('perdido')">
-          🐾 Perdidos ({{ conteoReportesPorTipo('perdido') }})
+          🐾 Perdidos
         </button>
         <button class="pm-btn-outline" [class.active-sub]="subSeccionReportes === 'encontrado'" type="button"
           (click)="setSubSeccionReportes('encontrado')">
-          🔎 Encontrados ({{ conteoReportesPorTipo('encontrado') }})
+          🔎 Encontrados
         </button>
         <button class="pm-btn-outline" [class.active-sub]="subSeccionReportes === 'presunto_abandono'" type="button"
           (click)="setSubSeccionReportes('presunto_abandono')">
-          🏠 Abandonados ({{ conteoReportesPorTipo('presunto_abandono') }})
+          🏠 Abandonados
         </button>
         <button class="pm-btn-outline" [class.active-sub]="subSeccionReportes === 'maltrato'" type="button"
           (click)="setSubSeccionReportes('maltrato')">
-          🚨 Maltrato ({{ conteoReportesPorTipo('maltrato') }})
+          🚨 Maltrato
         </button>
       </div>
     </div>
@@ -194,7 +227,7 @@
     </div>
 
     <div class="pets-grid">
-      <div *ngFor="let m of mascotasFiltradas; let i = index"
+      <div *ngFor="let m of mascotasFiltradas; let i = index; trackBy: trackByMascotaId"
         class="pm-card pet-card animate-slide-up stagger-{{(i % 5) + 1}}" (click)="verDetalles(m)">
 
         <!-- Image & Distance Pill -->
@@ -253,8 +286,9 @@
               <button class="crud-btn edit" (click)="editarMascota($event, m)" title="Modificar Registro">
                 <ion-icon name="create-outline"></ion-icon> Editar
               </button>
-              <button class="crud-btn delete" (click)="eliminarMascotaDirecto($event, m)" title="Eliminar Registro">
+              <button class="crud-btn delete" (click)="eliminarMascotaDirecto($event, m)" title="Eliminar Registro" [disabled]="eliminandoMascotaId === m.id">
                 <ion-icon name="trash-outline"></ion-icon>
+                <span *ngIf="eliminandoMascotaId === m.id">Eliminando...</span>
               </button>
             </div>
           </div>

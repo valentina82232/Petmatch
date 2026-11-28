@@ -29,7 +29,8 @@ import {
   logInOutline,
   peopleOutline,
   logOutOutline,
-  refreshOutline
+  refreshOutline,
+  notificationsOutline
 } from 'ionicons/icons';
 
 import { MascotasService, Mascota, ESPECIES_PRINCIPALES, Estadisticas } from '../services/mascotas.service';
@@ -38,6 +39,7 @@ import { SeguimientoService } from '../services/seguimiento.service';
 import { MascotaModalComponent } from '../components/mascota-modal/mascota-modal.component';
 import { AdminCrudModalComponent } from '../components/admin-crud-modal/admin-crud-modal.component';
 import { AuthModalComponent } from '../components/auth-modal/auth-modal.component';
+import { NotificacionesModalComponent } from '../components/notificaciones-modal/notificaciones-modal.component';
 import { ReporteModalComponent } from '../components/reporte-modal/reporte-modal.component';
 import { AdminUsersModalComponent } from '../components/admin-users-modal/admin-users-modal.component';
 import { RevisionCasoModalComponent } from '../components/revision-caso-modal/revision-caso-modal.component';
@@ -72,17 +74,31 @@ export class InicioPage implements OnInit {
   especiesOtras = ['Conejo', 'Hámster', 'Tortuga', 'Caballo', 'Cerdo', 'Erizo'];
 
   estadisticas: Estadisticas | null = null;
+  conteoNotificacionesNoLeidas = 0;
+  eliminandoMascotaId: number | null = null;
 
   get totalMascotasDisponibles(): number {
     return this.mascotas.filter(m => m.estado === 'Disponible para adopción').length;
   }
 
   get totalReportesActivos(): number {
+    // Si tenemos estadísticas sincronizadas de MySQL en el backend, usar el valor real y deduplicado
+    if (this.estadisticas && typeof this.estadisticas.total_reportes === 'number') {
+      return this.estadisticas.total_reportes;
+    }
     return this.mascotas.filter(m => 
       m.tipo_caso && m.tipo_caso !== 'adopcion_directa' &&
       m.estado !== 'Disponible para adopción' && m.estado !== 'En proceso de adopción' &&
       m.estado !== 'Adoptado' && m.estado !== 'Reunido con propietario'
     ).length;
+  }
+
+  get totalAdopcionesRegistradas(): number {
+    return this.estadisticas?.adopciones ?? this.conteoAdopciones;
+  }
+
+  get totalReportesRegistrados(): number {
+    return this.estadisticas?.total_reportes ?? this.totalReportesActivos;
   }
 
   get conteoAdopciones(): number {
@@ -113,6 +129,17 @@ export class InicioPage implements OnInit {
   }
 
   conteoReportesPorTipo(tipo: string): number {
+    // Si no hay filtro de especie ni búsqueda activa, usar datos reales y deduplicados de MySQL
+    const sinFiltroCat = !this.categoriaSeleccionada || this.categoriaSeleccionada === 'All' || this.categoriaSeleccionada === 'Todos';
+    const sinBusqueda = !this.busqueda || !this.busqueda.trim();
+
+    if (sinFiltroCat && sinBusqueda && this.estadisticas) {
+      if (tipo === 'perdido') return this.estadisticas.reportes_perdidos || 0;
+      if (tipo === 'encontrado') return this.estadisticas.reportes_encontrados || 0;
+      if (tipo === 'presunto_abandono') return this.estadisticas.reportes_abandono || 0;
+      if (tipo === 'maltrato') return this.estadisticas.reportes_maltrato || 0;
+    }
+
     let list = this.mascotas.filter(m => 
       m.estado !== 'Disponible para adopción' && m.estado !== 'En proceso de adopción' &&
       m.estado !== 'Adoptado' && m.estado !== 'Reunido con propietario'
@@ -221,13 +248,22 @@ export class InicioPage implements OnInit {
       logInOutline,
       peopleOutline,
       logOutOutline,
-      refreshOutline
+      refreshOutline,
+      notificationsOutline
     });
   }
 
   ngOnInit() {
     this.authService.usuario$.subscribe(user => {
       this.usuarioActual = user;
+      if (user && user.id) {
+        this.mascotasService.obtenerNotificaciones(user.id).subscribe();
+      }
+      this.cdr.detectChanges();
+    });
+
+    this.mascotasService.conteoNoLeidas$.subscribe(count => {
+      this.conteoNotificacionesNoLeidas = count;
       this.cdr.detectChanges();
     });
 
@@ -245,12 +281,13 @@ export class InicioPage implements OnInit {
       this.cdr.detectChanges();
     });
 
-    // Carga automática inicial sin requerir clics
-    this.consultarDatosYEstadisticas();
   }
 
   ionViewWillEnter() {
     this.usuarioActual = this.authService.usuarioActual;
+    if (this.usuarioActual && this.usuarioActual.id) {
+      this.mascotasService.obtenerNotificaciones(this.usuarioActual.id).subscribe();
+    }
     this.consultarDatosYEstadisticas();
   }
 
@@ -277,6 +314,10 @@ export class InicioPage implements OnInit {
     this.otraEspecieSeleccionada = '';
     this.otrosAbierto = false;
     this.mascotasService.cargarMascotas(catId, this.busqueda);
+  }
+
+  trackByMascotaId(_index: number, mascota: Mascota): number {
+    return mascota.id;
   }
 
   toggleOtros() {
@@ -330,9 +371,6 @@ export class InicioPage implements OnInit {
       componentProps: { mascota },
       cssClass: 'modal-mascota'
     });
-    modal.onDidDismiss().then(() => {
-      this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda, this.estadoFiltro);
-    });
     await modal.present();
   }
 
@@ -347,10 +385,6 @@ export class InicioPage implements OnInit {
     const modal = await this.modalCtrl.create({
       component: AdminCrudModalComponent,
       cssClass: 'modal-registrar-mascota'
-    });
-    modal.onDidDismiss().then((res) => {
-      this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda);
-      this.cdr.detectChanges();
     });
     await modal.present();
   }
@@ -368,29 +402,35 @@ export class InicioPage implements OnInit {
       componentProps: { mascotaExistente: mascota },
       cssClass: 'modal-registrar-mascota'
     });
-    modal.onDidDismiss().then((res) => {
-      this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda);
-      this.cdr.detectChanges();
-    });
     await modal.present();
   }
 
   // Eliminar Mascota (CRUD Admin Estricto)
   eliminarMascotaDirecto(event: Event, mascota: Mascota) {
     event.stopPropagation();
+    if (this.eliminandoMascotaId !== null) return;
     if (!this.authService.esAdmin) {
       alert('Solo el Administrador puede eliminar registros.');
       return;
     }
 
     if (confirm(`¿Eliminar definitivamente el registro de ${mascota.nombre}?`)) {
-      this.mascotasService.eliminarMascota(mascota.id).subscribe((res: any) => {
-        if (res && res.exito === false) {
-          alert('Error al eliminar: ' + res.mensaje);
-        } else {
-          alert('Mascota eliminada del registro.');
-          this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda);
+      this.eliminandoMascotaId = mascota.id;
+      this.mascotasService.eliminarMascota(mascota.id).subscribe({
+        next: (res: any) => {
+          this.eliminandoMascotaId = null;
+          if (res?.exito !== true) {
+            alert('Error al eliminar: ' + (res?.mensaje || 'El servidor no confirmó la eliminación.'));
+          } else {
+            this.mascotas = this.mascotas.filter(item => item.id !== mascota.id);
+            this.cdr.detectChanges();
+            alert('Mascota eliminada del registro.');
+          }
+        },
+        error: err => {
+          this.eliminandoMascotaId = null;
           this.cdr.detectChanges();
+          alert('Error al eliminar: ' + (err?.error?.mensaje || 'No se pudo completar la solicitud.'));
         }
       });
     }
@@ -409,10 +449,6 @@ export class InicioPage implements OnInit {
       componentProps: { mascota },
       cssClass: 'modal-revision'
     });
-    modal.onDidDismiss().then(() => {
-      this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda, this.estadoFiltro);
-      this.cdr.detectChanges();
-    });
     await modal.present();
   }
 
@@ -424,7 +460,9 @@ export class InicioPage implements OnInit {
     });
     modal.onDidDismiss().then(() => {
       this.usuarioActual = this.authService.usuarioActual;
-      this.mascotasService.cargarMascotas(this.categoriaSeleccionada, this.busqueda);
+      if (this.usuarioActual && this.usuarioActual.id) {
+        this.mascotasService.obtenerNotificaciones(this.usuarioActual.id).subscribe();
+      }
       this.cdr.detectChanges();
     });
     await modal.present();
@@ -434,14 +472,32 @@ export class InicioPage implements OnInit {
     this.router.navigate(['/tabs/perfil']);
   }
 
+  // Modal de Notificaciones en PetMatch
+  async abrirNotificaciones() {
+    if (!this.authService.estaAutenticado) {
+      alert('Inicia sesión para consultar tus notificaciones.');
+      this.abrirAuthModal();
+      return;
+    }
+
+    const modal = await this.modalCtrl.create({
+      component: NotificacionesModalComponent,
+      cssClass: 'modal-notificaciones'
+    });
+    modal.onDidDismiss().then(() => {
+      if (this.usuarioActual?.id) {
+        this.mascotasService.obtenerNotificaciones(this.usuarioActual.id).subscribe();
+      }
+      this.cdr.detectChanges();
+    });
+    await modal.present();
+  }
+
   // Modal Reporte / Avistamiento (¡Habilitado para todos de forma anónima!)
   async abrirReporteModal() {
     const modal = await this.modalCtrl.create({
       component: ReporteModalComponent,
       cssClass: 'modal-reporte'
-    });
-    modal.onDidDismiss().then(() => {
-      this.cdr.detectChanges();
     });
     await modal.present();
   }

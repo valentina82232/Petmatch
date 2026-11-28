@@ -335,15 +335,16 @@ ion-modal.modal-admin-users {
 
 /* Modal Detalle Mascota */
 ion-modal.modal-mascota {
-  --width: 90%;
-  --max-width: 520px;
-  --height: auto; 
-  --max-height: 85vh;
-  --border-radius: var(--radius-lg);
-  --box-shadow: var(--shadow-lg);
+  --width: 92%;
+  --max-width: 560px;
+  --height: 86vh; 
+  --max-height: 88vh;
+  --border-radius: var(--radius-xl);
+  --box-shadow: var(--shadow-xl);
 }
 
 @media (max-width: 768px) {
+  ion-modal.modal-mascota,
   .modal-registrar-mascota {
     --width: 100%;
     --height: 100%;
